@@ -1,0 +1,43 @@
+import streamlit as st
+from rag_pipeline import ask_civic_assistant
+from feedback import log_feedback
+
+st.set_page_config(page_title="Civic AI Assistant", layout="wide")
+
+st.title("Civic AI Assistant")
+st.caption("Experimental RAG-based assistant over civic datasets.")
+
+question=st.text_input("Ask a question:")
+
+if st.button("Get Answer"):
+    if question.strip():
+        try:
+            with st.spinner("Thinking..."):
+                result=ask_civic_assistant(question.strip())
+            answer=result["answer"]
+            docs=result["docs"]
+
+            st.subheader("Answer")
+            st.write(answer)
+        except Exception as e:
+            st.error(f"An error occurred: {str(e)}")
+            st.info("Please try rephrasing your question or contact support if the issue persists.")
+            st.stop()
+
+        col1,col2=st.columns([1,1])
+        with col1:
+            if st.button("👍 Helpful"):
+                log_feedback(question,answer,"up")
+                st.success("Thanks!")
+        with col2:
+            if st.button("👎 Not helpful"):
+                comment=st.text_input("What was missing?")
+                log_feedback(question,answer,"down",comment)
+                st.info("Feedback saved.")
+
+        st.subheader("Context & Sources")
+        for i,d in enumerate(docs,start=1):
+            with st.expander(f"DOC {i}"):
+                st.markdown(f"```text\n{d.page_content}\n```")
+                if d.metadata:
+                    st.json(d.metadata)
